@@ -768,6 +768,7 @@ public:
     OptionDbl m_spacingShortest;
     OptionDbl m_spacingBaseShortest;
     OptionDbl m_spacingHeldStretch;
+    OptionDbl m_spacingStretchFixed;
     OptionDbl m_spacingOssia;
     OptionInt m_spacingStaff;
     OptionInt m_spacingSystem;

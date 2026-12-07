@@ -64,7 +64,8 @@ FunctorCode CalcAlignmentXPosFunctor::VisitAlignment(Alignment *alignment)
             const double ratio = intervalTime.ToDouble() / m_commonShortest;
             const double space = (ratio < 1.0) ? ((k - 1.0) + ratio) * increment : (k + log2(ratio)) * increment;
             springSpace = space;
-            springFlex = std::max(0.1 * increment, space - increment);
+            const double fixed = m_doc->GetOptions()->m_spacingStretchFixed.GetValue() * increment;
+            springFlex = std::max(0.1 * increment, space - fixed);
         }
         else {
             intervalXRel = Alignment::HorizontalSpaceForDuration(intervalTime, m_longestActualDur,

@@ -942,6 +942,17 @@ export interface VerovioOptions {
     lyricHeightFactor?: number;
 
     /**
+     * (double) The minimal space between the syllables of a word, in hyphen lengths
+     *
+     * default: 2
+     *
+     * max: 4
+     *
+     * min: 0
+     */
+    lyricHyphenSpace?: number;
+
+    /**
      * (double) The lyric extender line thickness
      *
      * default: 0.25
@@ -1186,6 +1197,17 @@ export interface VerovioOptions {
     slurSymmetry?: number;
 
     /**
+     * (double) With spacingSprings: the longest duration taken as the shortest note, in whole notes (LilyPond: 3/16)
+     *
+     * default: 0.19
+     *
+     * max: 1
+     *
+     * min: 0.01
+     */
+    spacingBaseShortest?: number;
+
+    /**
      * (int) Minimum space between staves inside a braced group in MEI units
      *
      * default: 12
@@ -1213,6 +1235,28 @@ export interface VerovioOptions {
      * default: false
      */
     spacingDurDetection?: boolean;
+
+    /**
+     * (double) With spacingSprings: how much a space held wider than its note asks (by lyrics, accidentals) still stretches in justification, from 0 (LilyPond: not until the others reach it) to 1 (as much as any other)
+     *
+     * default: 0
+     *
+     * max: 1
+     *
+     * min: 0
+     */
+    spacingHeldStretch?: number;
+
+    /**
+     * (double) With spacingSprings: the space added for each doubling of the duration, in staff spaces
+     *
+     * default: 1.2
+     *
+     * max: 4
+     *
+     * min: 0.2
+     */
+    spacingIncrement?: number;
 
     /**
      * (double) Specify the linear spacing factor
@@ -1246,6 +1290,24 @@ export interface VerovioOptions {
      * min: 0.1
      */
     spacingOssia?: number;
+
+    /**
+     * (double) With spacingSprings: the space of the most common shortest note, in multiples of spacingIncrement
+     *
+     * default: 2
+     *
+     * max: 6
+     *
+     * min: 1
+     */
+    spacingShortest?: number;
+
+    /**
+     * Space notes as springs, in the manner of LilyPond: the space grows by spacingIncrement for each doubling of the duration from the piece's most common shortest note, justification stretches the part of each space beyond a note head, and what the lyrics need is a minimum only
+     *
+     * default: false
+     */
+    spacingSprings?: boolean;
 
     /**
      * (int) The staff minimal spacing in MEI units
