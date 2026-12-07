@@ -112,7 +112,7 @@ int Syl::CalcConnectorSpacing(Doc *doc, int staffSize)
 
     // We have a word connector - the space have to be wide enough
     if ((pos == sylLog_WORDPOS_i) || (pos == sylLog_WORDPOS_m)) {
-        spacing = 2 * this->CalcHyphenLength(doc, staffSize);
+        spacing = doc->GetOptions()->m_lyricHyphenSpace.GetValue() * this->CalcHyphenLength(doc, staffSize);
     }
     // Elision
     else if (con == sylLog_CON_b) {

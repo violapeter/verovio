@@ -1412,6 +1412,11 @@ Options::Options()
     m_lyricTopMinMargin.Init(2.0, 0.0, 8.0);
     this->Register(&m_lyricTopMinMargin, "lyricTopMinMargin", &m_generalLayout);
 
+    m_lyricHyphenSpace.SetInfo(
+        "Lyric hyphen space", "The minimal space between the syllables of a word, in hyphen lengths");
+    m_lyricHyphenSpace.Init(2.0, 0.0, 4.0);
+    this->Register(&m_lyricHyphenSpace, "lyricHyphenSpace", &m_generalLayout);
+
     m_lyricWordSpace.SetInfo("Lyric word space", "The lyric word space length");
     m_lyricWordSpace.Init(1.20, 0.00, 10.00);
     this->Register(&m_lyricWordSpace, "lyricWordSpace", &m_generalLayout);
