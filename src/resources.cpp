@@ -72,26 +72,37 @@ bool Resources::InitFonts()
     m_currentFontName = m_defaultFontName;
     m_fallbackFontName = m_defaultFontName;
 
-    struct TextFontInfo_type {
-        const StyleAttributes m_style;
-        const std::string m_fileName;
-        bool m_isMandatory;
-    };
-
-    static const TextFontInfo_type textFontInfos[]
-        = { { k_defaultStyle, "Times", true }, { { FONTWEIGHT_bold, FONTSTYLE_normal }, "Times-bold", false },
-              { { FONTWEIGHT_bold, FONTSTYLE_italic }, "Times-bold-italic", false },
-              { { FONTWEIGHT_normal, FONTSTYLE_italic }, "Times-italic", false } };
-
-    for (const auto &textFontInfo : textFontInfos) {
-        if (!InitTextFont(textFontInfo.m_fileName, textFontInfo.m_style) && textFontInfo.m_isMandatory) {
-            LogError("Text font could not be initialized.");
-            return false;
-        }
-    }
+    if (!this->SetTextFont("")) return false;
 
     m_currentStyle = k_defaultStyle;
 
+    return true;
+}
+
+bool Resources::SetTextFont(const std::string &fontName)
+{
+    const std::string base = fontName.empty() ? "Times" : fontName;
+    struct TextFontInfo_type {
+        const StyleAttributes m_style;
+        const std::string m_suffix;
+        bool m_isMandatory;
+    };
+    static const TextFontInfo_type textFontInfos[] = { { k_defaultStyle, "", true },
+        { { FONTWEIGHT_bold, FONTSTYLE_normal }, "-bold", false },
+        { { FONTWEIGHT_bold, FONTSTYLE_italic }, "-bold-italic", false },
+        { { FONTWEIGHT_normal, FONTSTYLE_italic }, "-italic", false } };
+
+    m_textFont.clear();
+    for (const auto &textFontInfo : textFontInfos) {
+        if (!InitTextFont(base + textFontInfo.m_suffix, textFontInfo.m_style) && textFontInfo.m_isMandatory) {
+            LogError("Text font %s could not be initialized.", base.c_str());
+            // back to Times
+            if (!fontName.empty()) return this->SetTextFont("");
+            return false;
+        }
+    }
+    m_textFontName = fontName;
+    m_currentStyle = k_defaultStyle;
     return true;
 }
 

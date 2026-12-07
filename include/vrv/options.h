@@ -699,6 +699,7 @@ public:
     OptionDbl m_barLineSeparation;
     OptionDbl m_barLineWidth;
     OptionBool m_beamFrenchStyle;
+    OptionBool m_beamDamping;
     OptionInt m_beamMaxSlope;
     OptionBool m_beamMixedPreserve;
     OptionDbl m_beamMixedStemMin;
@@ -717,6 +718,7 @@ public:
     OptionIntMap m_fontFallback;
     OptionBool m_fontLoadAll;
     OptionBool m_fontTextLiberation;
+    OptionString m_fontText;
     OptionDbl m_graceFactor;
     OptionBool m_graceRhythmAlign;
     OptionBool m_graceRightAlign;

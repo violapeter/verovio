@@ -395,9 +395,12 @@ void View::DrawRend(DeviceContext *dc, Rend *rend, TextDrawingParams &params)
         params.m_pointSize = rendFont.GetPointSize();
     }
     if (rend->HasGlyphAuth() && rend->GetGlyphAuth() == "smufl") {
-        // Because we do not have the string at this stage we rely only on the selected font
-        // This means fallback will not work for missing glyphs within <rend>
-        rendFont.SetSmuflWithFallback(false);
+        // the glyphs the rend holds, from the fallback font when the selected one lacks any of them
+        std::u32string glyphs;
+        for (const Object *child : rend->FindAllDescendantsByType(TEXT)) {
+            glyphs += vrv_cast<const Text *>(child)->GetText();
+        }
+        rendFont.SetSmuflWithFallback((m_doc->GetResources()).IsSmuflFallbackNeeded(glyphs));
         rendFont.SetFaceName(m_doc->GetResources().GetCurrentFont());
         int pointSize = (rendFont.GetPointSize() != 0) ? rendFont.GetPointSize() : params.m_pointSize;
         rendFont.SetPointSize(pointSize * m_doc->GetMusicToLyricFontSizeRatio());

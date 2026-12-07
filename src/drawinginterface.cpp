@@ -362,6 +362,55 @@ bool BeamDrawingInterface::IsHorizontal() const
     return false;
 }
 
+std::vector<int> BeamDrawingInterface::GetClosestLocs() const
+{
+    std::vector<int> locs;
+    for (BeamElementCoord *coord : m_beamElementCoords) {
+        if (!coord->m_stem || !coord->m_closestNote || !coord->m_closestNote->Is(NOTE)) continue;
+        locs.push_back(vrv_cast<Note *>(coord->m_closestNote)->GetDrawingLoc());
+    }
+    return locs;
+}
+
+bool BeamDrawingInterface::IsHorizontalDamped() const
+{
+    if (this->IsRepeatedPattern()) return true;
+    if (this->HasOneStepHeight()) return true;
+    if ((m_drawingPlace != BEAMPLACE_above) && (m_drawingPlace != BEAMPLACE_below)) return this->IsHorizontal();
+
+    const std::vector<int> locs = this->GetClosestLocs();
+    const int count = (int)locs.size();
+    if (count < 2) return true;
+    if (locs.front() == locs.back()) return true;
+    if (count < 3) return false;
+
+    // LilyPond's is_concave_single_notes, positions growing towards the beam
+    const int dir = (m_drawingPlace == BEAMPLACE_above) ? 1 : -1;
+    const int low = std::min(locs.front(), locs.back());
+    const int high = std::max(locs.front(), locs.back());
+    bool above = false;
+    bool below = false;
+    for (int i = 1; i < count - 1; ++i) {
+        above = above || (locs.at(i) > high);
+        below = below || (locs.at(i) < low);
+    }
+    if (above && below) return true;
+    // a note as close to the beam as the outer ones, reached against the direction of the whole beam
+    const int dy = locs.back() - locs.front();
+    const int closest = std::max(dir * locs.back(), dir * locs.front());
+    auto sign = [](int v) { return (v > 0) - (v < 0); };
+    for (int i = 2; i < count - 1; ++i) {
+        const int innerDy = locs.at(i) - locs.at(i - 1);
+        if ((sign(innerDy) != sign(dy)) && ((dir * locs.at(i) >= closest) || (dir * locs.at(i - 1) >= closest))) {
+            return true;
+        }
+    }
+    // every inner note closer to the beam than the outer ones
+    bool allCloser = true;
+    for (int i = 1; i < count - 1; ++i) allCloser = allCloser && (dir * locs.at(i) > closest);
+    return allCloser;
+}
+
 bool BeamDrawingInterface::IsHorizontalMixedBeam(
     const std::vector<int> &items, const std::vector<data_BEAMPLACE> &directions) const
 {

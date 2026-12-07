@@ -633,6 +633,14 @@ export interface VerovioOptions {
     beamFrenchStyle?: boolean;
 
     /**
+     * Slope a beam as LilyPond does: the slope of its notes (least squares), damped to 0.6 tanh(slope), less for
+     * melodies that turn towards the beam, and horizontal for concave ones
+     *
+     * default: false
+     */
+    beamDamping?: boolean;
+
+    /**
      * (int) The maximum beam slope
      *
      * default: 10
@@ -780,6 +788,14 @@ export interface VerovioOptions {
      * default: false
      */
     fontTextLiberation?: boolean;
+
+    /**
+     * The text font: the name of its widths in data/text (name.xml, name-bold.xml, name-italic.xml,
+     * name-bold-italic.xml), written as the font-family and, with fontTextLiberation, embedded from data/name.css
+     *
+     * default: ""
+     */
+    fontText?: string;
 
     /**
      * (double) The grace size ratio numerator

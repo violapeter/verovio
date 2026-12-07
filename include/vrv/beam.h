@@ -125,6 +125,12 @@ private:
     int CalcBeamSlopeStep(
         const Doc *doc, const Staff *staff, BeamDrawingInterface *beamInterface, int noteStep, bool &shortStep);
 
+    /**
+     * With beamDamping: LilyPond's slope, as a step between the two ends in drawing units (a multiple of a quarter
+     * staff space), 0 for a horizontal beam
+     */
+    int CalcBeamSlopeStepDamped(const Doc *doc, const Staff *staff, const BeamDrawingInterface *beamInterface) const;
+
     void CalcMixedBeamPosition(const BeamDrawingInterface *beamInterface, int step, int unit);
 
     void CalcBeamPosition(const Doc *doc, const Staff *staff, BeamDrawingInterface *beamInterface, bool isHorizontal);

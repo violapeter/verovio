@@ -113,7 +113,10 @@ void BeamSegment::CalcBeam(const Layer *layer, Staff *staff, const Doc *doc, Bea
     else {
         beamInterface->m_fractionSize = staff->m_drawingStaffSize;
 
-        if (doc->GetOptions()->m_beamMaxSlope.GetValue()) horizontal = beamInterface->IsHorizontal();
+        if (doc->GetOptions()->m_beamMaxSlope.GetValue()) {
+            horizontal = doc->GetOptions()->m_beamDamping.GetValue() ? beamInterface->IsHorizontalDamped()
+                                                                      : beamInterface->IsHorizontal();
+        }
         // Beam@place has precedence - however, in some cases, CalcBeam is called recursively because we need to change
         // the place This occurs when mixed makes no sense and the beam is placed above or below instead.
         this->CalcBeamPlace(layer, beamInterface, place);
@@ -737,7 +740,20 @@ bool BeamSegment::CalcBeamSlope(const Staff *staff, const Doc *doc, BeamDrawingI
     // Indicates if we have a short step of half a unit
     // This occurs with 8th and 16th only and with a reduced distance of 3 stave-spaces (6 units)
     bool shortStep = false;
-    step = this->CalcBeamSlopeStep(doc, staff, beamInterface, noteStep, shortStep);
+    if (doc->GetOptions()->m_beamDamping.GetValue() && (beamInterface->m_drawingPlace != BEAMPLACE_mixed)) {
+        step = this->CalcBeamSlopeStepDamped(doc, staff, beamInterface);
+        // too little slope to show: horizontal
+        if (step == 0) {
+            m_beamSlope = 0.0;
+            this->CalcHorizontalBeam(doc, staff, beamInterface);
+            return false;
+        }
+        shortStep = (step < unit) && (beamInterface->m_shortestDur < DURATION_32);
+        if ((step < unit) && !shortStep) step = unit;
+    }
+    else {
+        step = this->CalcBeamSlopeStep(doc, staff, beamInterface, noteStep, shortStep);
+    }
 
     // Short accessors
     const data_BEAMPLACE place = beamInterface->m_drawingPlace;
@@ -897,6 +913,67 @@ int BeamSegment::CalcBeamSlopeStep(
     return step;
 }
 
+int BeamSegment::CalcBeamSlopeStepDamped(
+    const Doc *doc, const Staff *staff, const BeamDrawingInterface *beamInterface) const
+{
+    const int unit = doc->GetDrawingUnit(staff->m_drawingStaffSize);
+    const double space = 2.0 * unit;
+
+    // the ends of the stems as they would be on their own (reaching the middle line when the notes are far off the
+    // staff), in staff spaces, along the beam: LilyPond's ideal stem ends
+    std::vector<std::pair<double, double>> points;
+    std::vector<int> locs;
+    for (const BeamElementCoord *coord : m_beamElementCoordRefs) {
+        if (!coord->m_stem || !coord->m_closestNote) continue;
+        points.push_back({ coord->m_x / space, coord->m_yBeam / space });
+        if (coord->m_closestNote->Is(NOTE)) locs.push_back(vrv_cast<const Note *>(coord->m_closestNote)->GetDrawingLoc());
+    }
+    if (points.size() < 2) return 0;
+    const double span = points.back().first - points.front().first;
+    if (span <= 0.0) return 0;
+
+    // least squares (LilyPond: least_squares_positions)
+    double sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const auto &[x, y] : points) {
+        sx += x;
+        sy += y;
+        sxx += x * x;
+        sxy += x * y;
+    }
+    const double n = points.size();
+    const double den = n * sxx - sx * sx;
+    double slope = (den != 0.0) ? (n * sxy - sx * sy) / den : 0.0;
+    // for two notes or a slope against the outer notes, the outer notes say it
+    const double outer = (points.back().second - points.front().second) / span;
+    if ((points.size() == 2) || (slope * outer < 0.0)) slope = outer;
+    // two stems both reaching the middle line: slightly sloped, as the notes go (least_squares_positions)
+    if ((slope == 0.0) && (points.size() == 2) && (locs.size() == 2) && (locs.front() != locs.back())) {
+        return unit / 2;
+    }
+
+    // concaveness: inner notes on the beam's side of the line between the outer ones (calc_positions_concaveness)
+    double concaveness = 0.0;
+    if (locs.size() > 2) {
+        const int dir = (beamInterface->m_drawingPlace == BEAMPLACE_below) ? -1 : 1;
+        const double dy = locs.back() - locs.front();
+        const double locSlope = dy / (double)(locs.size() - 1);
+        for (int i = 1; i < (int)locs.size() - 1; ++i) {
+            const double line = locSlope * i + locs.front();
+            concaveness += std::max(dir * (locs.at(i) - line), 0.0);
+        }
+        concaveness /= (double)locs.size();
+        if (dy != 0.0) concaveness /= fabs(dy);
+    }
+
+    // damping (slope_damping): damping 1
+    const double damped = 0.6 * tanh(fabs(slope)) / (1.0 + concaveness);
+    const double dy = damped * span;
+    // to quarter staff spaces; anything visible is at least one
+    int quarters = (int)round(dy * 4.0);
+    if ((quarters == 0) && (dy > 0.1)) quarters = 1;
+    return quarters * unit / 2;
+}
+
 void BeamSegment::CalcMixedBeamPosition(const BeamDrawingInterface *beamInterface, int step, int unit)
 {
     const auto [topOffset, bottomOffset] = this->GetVerticalOffset(beamInterface);
@@ -972,6 +1049,28 @@ void BeamSegment::CalcAdjustSlope(const Staff *staff, const Doc *doc, BeamDrawin
     this->CalcAdjustPosition(staff, doc, beamInterface);
 
     const int unit = doc->GetDrawingUnit(staff->m_drawingStaffSize);
+
+    // LilyPond keeps the slope and moves the whole beam away when an inner stem gets too short
+    if (doc->GetOptions()->m_beamDamping.GetValue()
+        && ((beamInterface->m_drawingPlace == BEAMPLACE_above) || (beamInterface->m_drawingPlace == BEAMPLACE_below))) {
+        const int dir = (beamInterface->m_drawingPlace == BEAMPLACE_above) ? 1 : -1;
+        // from the note to the beam, at least two and a half staff spaces
+        const int minLen = 5 * unit;
+        int shortfall = 0;
+        for (BeamElementCoord *coord : m_beamElementCoordRefs) {
+            if (!coord->m_stem || !coord->m_closestNote) continue;
+            const int len = dir * (coord->m_yBeam - coord->m_closestNote->GetDrawingY());
+            shortfall = std::max(shortfall, minLen - len);
+        }
+        if (shortfall > 0) {
+            const int quarter = unit / 2;
+            shortfall = ((shortfall + quarter - 1) / quarter) * quarter;
+            m_firstNoteOrChord->m_yBeam += dir * shortfall;
+            m_lastNoteOrChord->m_yBeam += dir * shortfall;
+            this->CalcAdjustPosition(staff, doc, beamInterface);
+        }
+        return;
+    }
 
     int refLen = 0;
     if (beamInterface->m_drawingPlace == BEAMPLACE_above) {

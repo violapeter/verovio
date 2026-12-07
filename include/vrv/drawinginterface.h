@@ -140,6 +140,17 @@ public:
     bool IsRepeatedPattern() const;
 
     /**
+     * With beamDamping: horizontal when the notes repeat a pattern, start and end on one pitch, or turn towards
+     * the beam (LilyPond's is_concave_single_notes)
+     */
+    bool IsHorizontalDamped() const;
+
+    /**
+     * The staff positions (half staff spaces, drawing loc) of the notes closest to the beam, one per stem
+     */
+    std::vector<int> GetClosestLocs() const;
+
+    /**
      * Checks whether difference between highest and lowest notes of the beam is just one step
      */
     bool HasOneStepHeight() const;

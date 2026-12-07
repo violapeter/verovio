@@ -69,7 +69,16 @@ public:
      */
     void SetExactTextWidths(bool exact) { m_exactTextWidths = exact; }
     const Glyph *GetTextGlyphExact(char32_t code) const;
-    std::string GetTextFont() const { return ((m_useLiberation) ? "Liberation" : "Times"); }
+    std::string GetTextFont() const
+    {
+        if (!m_textFontName.empty()) return m_textFontName;
+        return ((m_useLiberation) ? "Liberation" : "Times");
+    }
+
+    /**
+     * Measure and name the words in another text font (fontText); empty for Times (or Liberation)
+     */
+    bool SetTextFont(const std::string &fontName);
 
     /**
      * Font initialization
@@ -184,6 +193,7 @@ private:
     const GlyphTable &GetFallbackGlyphTable() const { return m_loadedFonts.at(m_fallbackFontName).GetGlyphTable(); };
 
     bool m_useLiberation;
+    std::string m_textFontName;
     bool m_exactTextWidths = false;
     std::string m_path;
     std::string m_defaultFontName;

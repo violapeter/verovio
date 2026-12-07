@@ -1249,6 +1249,12 @@ Options::Options()
     m_beamFrenchStyle.Init(false);
     this->Register(&m_beamFrenchStyle, "beamFrenchStyle", &m_generalLayout);
 
+    m_beamDamping.SetInfo("Beam damping",
+        "Slope a beam as LilyPond does: the slope of its notes (least squares), damped to 0.6 tanh(slope), less "
+        "for melodies that turn towards the beam, and horizontal for concave ones");
+    m_beamDamping.Init(false);
+    this->Register(&m_beamDamping, "beamDamping", &m_generalLayout);
+
     m_beamMaxSlope.SetInfo("Beam max slope", "The maximum beam slope");
     m_beamMaxSlope.Init(10, 0, 20);
     this->Register(&m_beamMaxSlope, "beamMaxSlope", &m_generalLayout);
@@ -1326,6 +1332,12 @@ Options::Options()
     m_fontTextLiberation.SetInfo("Font text Liberation", "Use the Liberation text font");
     m_fontTextLiberation.Init(false);
     this->Register(&m_fontTextLiberation, "fontTextLiberation", &m_generalLayout);
+
+    m_fontText.SetInfo("Font text",
+        "The text font: the name of its widths in data/text (name.xml, name-bold.xml, name-italic.xml, "
+        "name-bold-italic.xml), written as the font-family and, with fontTextLiberation, embedded from data/name.css");
+    m_fontText.Init("");
+    this->Register(&m_fontText, "fontText", &m_generalLayout);
 
     m_graceFactor.SetInfo("Grace factor", "The grace size ratio numerator");
     m_graceFactor.Init(0.75, 0.5, 1.0);

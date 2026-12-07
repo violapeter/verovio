@@ -138,6 +138,9 @@ bool Toolkit::SetResourcePath(const std::string &path)
     if (m_options->m_fontTextLiberation.IsSet()) {
         resources.UseLiberationTextFont(m_options->m_fontTextLiberation.GetValue());
     }
+    if (m_options->m_fontText.IsSet() && (resources.GetTextFont() != m_options->m_fontText.GetValue())) {
+        resources.SetTextFont(m_options->m_fontText.GetValue());
+    }
     return success;
 }
 
@@ -1277,6 +1280,10 @@ bool Toolkit::SetOptions(const std::string &jsonOptions)
     if (json.has<jsonxx::Boolean>("fontTextLiberation")) {
         Resources &resources = m_doc.GetResourcesForModification();
         resources.UseLiberationTextFont(m_options->m_fontTextLiberation.GetValue());
+    }
+    if (json.has<jsonxx::String>("fontText")) {
+        Resources &resources = m_doc.GetResourcesForModification();
+        resources.SetTextFont(m_options->m_fontText.GetValue());
     }
 
     // If changing midi options, reset the MIDI doc

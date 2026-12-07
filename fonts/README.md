@@ -5,12 +5,21 @@
 * **[Gootville](https://github.com/musescore/MuseScore/tree/master/fonts/gootville)** is designed by Grzegorz Pruchniakowski and comes with [MuseScore](https://musescore.org/).
 * **[Petaluma](https://github.com/steinbergmedia/petaluma)** is designed by [Steinberg](https://www.steinberg.net/).
 * **[Leland](https://github.com/MuseScoreFonts/Leland)** has been developed for [MuseScore Studio](https://musescore.org/) (3.6).
+* **Emmentaler** is [LilyPond](https://lilypond.org)'s font (feta), in the SMuFL edition MuseScore keeps as
+  [mscore](https://github.com/musescore/MuseScore/tree/master/fonts/mscore) (`MScore.otf` and its `metadata.json`).
+  It carries 210 of the supported glyphs; the others come from the fallback font. LilyPond's fonts are free
+  software (GPL v3 or later with the font exception).
 
 ## Text font
 
 * **[Liberation](https://github.com/liberationfonts/liberation-fonts)** originally designed by Steve Matteson.
+* **[TeX Gyre Schola](https://www.gust.org.pl/projects/e-foundry/tex-gyre/schola)** (option `fontText: "Schola"`), a
+  Century Schoolbook as LilyPond sets its words in, by GUST e-foundry under the GUST Font License
+  (`Schola-GUST-FONT-LICENSE.txt`). Its widths are in `data/text/Schola*.xml`, made with FontForge from the OTF
+  files (each glyph's bounding box and advance, the letters beyond ASCII keyed by their UTF-8 bytes as in the Times
+  tables), and `data/Schola.css` embeds its four faces subset to Latin-1 and Latin Extended-A as WOFF2.
 
-All fonts included in Verovio are licensed under the [SIL Open Font License](http://scripts.sil.org/cms/scripts/page.php?item_id=OFL).
+The fonts included in Verovio are licensed under the [SIL Open Font License](http://scripts.sil.org/cms/scripts/page.php?item_id=OFL), but for Emmentaler and Schola (see above).
 
 ## Generate Script
 
