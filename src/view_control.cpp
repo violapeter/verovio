@@ -1480,10 +1480,10 @@ void View::DrawSylConnectorLines(DeviceContext *dc, int x1, int x2, int y, Syl *
         // the length of the dash and the space between them
         int dashLength = syl->CalcHyphenLength(m_doc, staff->m_drawingStaffSize);
         // With springs, a dash in a narrow gap is shortened to leave a little air on both sides (LilyPond:
-        // LyricHyphen padding), down to half its length
-        const int dashPadding = dashLength / 8;
+        // LyricHyphen padding), down to a third of its length (LilyPond: minimum-length)
+        const int dashPadding = dashLength / 10;
         if (m_options->m_spacingSprings.GetValue() && (x2 - x1 < dashLength + 2 * dashPadding)
-            && (x2 - x1 - 2 * dashPadding >= dashLength / 2)) {
+            && (x2 - x1 - 2 * dashPadding >= dashLength / 3)) {
             dashLength = x2 - x1 - 2 * dashPadding;
         }
         const int halfDashLength = dashLength / 2;
