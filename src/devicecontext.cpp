@@ -254,6 +254,9 @@ void DeviceContext::GetTextExtent(const std::u32string &string, TextExtend *exte
     for (char32_t c : string) {
         const Glyph *glyph = resources->GetTextGlyph(c);
         if (!glyph) {
+            glyph = resources->GetTextGlyphExact(c);
+        }
+        if (!glyph) {
             glyph = resources->GetGlyph(c);
         }
         if (!glyph) {

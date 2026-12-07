@@ -114,6 +114,19 @@ public:
     ///@}
 
     /**
+     * @name The spring before the alignment (spacingSprings): its ideal length and how much of it stretches
+     */
+    ///@{
+    void SetSpring(int space, int flex)
+    {
+        m_springSpace = space;
+        m_springFlex = flex;
+    }
+    int GetSpringSpace() const { return m_springSpace; }
+    int GetSpringFlex() const { return m_springFlex; }
+    ///@}
+
+    /**
      * @name Weak ordering: for alignments in the same measure it is based on time, otherwise on the measure order
      */
     ///@{
@@ -270,6 +283,11 @@ private:
      * It is set by the AlignHorizontallyFunctor.
      */
     Fraction m_time;
+    /**
+     * The ideal space from the previous alignment and its stretchable part (spacingSprings)
+     */
+    int m_springSpace;
+    int m_springFlex;
     /**
      * Defines the type of alignment (see the AlignmentType enum).
      * We have different types because we want some events occuring at the same

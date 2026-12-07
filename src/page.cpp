@@ -39,6 +39,7 @@
 #include "alignfunctor.h"
 #include "bboxdevicecontext.h"
 #include "cachehorizontallayoutfunctor.h"
+#include "measure.h"
 #include "calcalignmentpitchposfunctor.h"
 #include "calcalignmentxposfunctor.h"
 #include "calcarticfunctor.h"
@@ -363,6 +364,9 @@ void Page::ResetAligners()
 
         CalcAlignmentXPosFunctor calcAlignmentXPos(doc);
         calcAlignmentXPos.SetLongestActualDur(longestActualDur);
+        if (doc->GetOptions()->m_spacingSprings.GetValue()) {
+            calcAlignmentXPos.SetCommonShortest(this->CalcCommonShortest(doc));
+        }
         this->Process(calcAlignmentXPos);
     }
 
@@ -391,6 +395,47 @@ void Page::ResetAligners()
 
     CalcSpanningBeamSpansFunctor calcSpanningBeamSpans(doc);
     this->Process(calcSpanningBeamSpans);
+}
+
+double Page::CalcCommonShortest(const Doc *doc) const
+{
+    // LilyPond (Spacing_spanner::find_shortest): the shortest note of each measure, the one most measures have, and
+    // never longer than the base shortest duration
+    std::map<Fraction, int> counts;
+    ListOfConstObjects measures = this->FindAllDescendantsByType(MEASURE, false);
+    for (const Object *object : measures) {
+        const Measure *measure = vrv_cast<const Measure *>(object);
+        std::vector<Fraction> times;
+        for (const Object *child : measure->m_measureAligner.GetChildren()) {
+            const Alignment *alignment = vrv_cast<const Alignment *>(child);
+            if (alignment->HasTimestampOnly()) continue;
+            if (alignment->GetType() == ALIGNMENT_DEFAULT || alignment->GetType() == ALIGNMENT_MEASURE_RIGHT_BARLINE) {
+                times.push_back(alignment->GetTime());
+            }
+        }
+        std::sort(times.begin(), times.end());
+        Fraction shortest;
+        bool found = false;
+        for (size_t i = 1; i < times.size(); ++i) {
+            const Fraction interval = times.at(i) - times.at(i - 1);
+            if (interval > 0 && (!found || interval < shortest)) {
+                shortest = interval;
+                found = true;
+            }
+        }
+        if (found) ++counts[shortest];
+    }
+    double shortest = doc->GetOptions()->m_spacingBaseShortest.GetValue();
+    int maxCount = 0;
+    Fraction common;
+    for (const auto &[duration, count] : counts) {
+        if (count > maxCount) {
+            maxCount = count;
+            common = duration;
+        }
+    }
+    if (maxCount > 0) shortest = std::min(shortest, common.ToDouble());
+    return shortest;
 }
 
 void Page::LayOutHorizontally()

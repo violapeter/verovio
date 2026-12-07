@@ -306,6 +306,22 @@ const Glyph *Resources::GetTextGlyph(char32_t code) const
     return &currentTable.at(code);
 }
 
+const Glyph *Resources::GetTextGlyphExact(char32_t code) const
+{
+    if (!m_exactTextWidths) return NULL;
+    // the letters with a double acute, drawn as the plain ones with their accent
+    switch (code) {
+        case U'\u0150': code = U'\u00D6'; break;
+        case U'\u0151': code = U'\u00F6'; break;
+        case U'\u0170': code = U'\u00DC'; break;
+        case U'\u0171': code = U'\u00FC'; break;
+        default: break;
+    }
+    if (code < 0x80 || code > 0x7FF) return NULL;
+    const char32_t utf8 = ((0xC0 | (code >> 6)) << 8) | (0x80 | (code & 0x3F));
+    return this->GetTextGlyph(utf8);
+}
+
 char32_t Resources::GetSmuflGlyphForUnicodeChar(const char32_t unicodeChar)
 {
     char32_t smuflChar = unicodeChar;

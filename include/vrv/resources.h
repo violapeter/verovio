@@ -61,6 +61,14 @@ public:
      */
     void UseLiberationTextFont(bool useLiberation) { m_useLiberation = useLiberation; }
     bool UseLiberationTextFont() const { return m_useLiberation; }
+
+    /**
+     * Measure accented letters by their own widths (spacingSprings). The text fonts' tables key the letters beyond
+     * ASCII by their UTF-8 bytes (C3 9A for Ú), so they are otherwise never found and measured as an 'o'; ő and ű
+     * (and Ő, Ű), not in the tables at all, are measured as the o and u they are drawn like.
+     */
+    void SetExactTextWidths(bool exact) { m_exactTextWidths = exact; }
+    const Glyph *GetTextGlyphExact(char32_t code) const;
     std::string GetTextFont() const { return ((m_useLiberation) ? "Liberation" : "Times"); }
 
     /**
@@ -176,6 +184,7 @@ private:
     const GlyphTable &GetFallbackGlyphTable() const { return m_loadedFonts.at(m_fallbackFontName).GetGlyphTable(); };
 
     bool m_useLiberation;
+    bool m_exactTextWidths = false;
     std::string m_path;
     std::string m_defaultFontName;
     std::string m_fallbackFontName;

@@ -11,6 +11,7 @@
 
 #include "doc.h"
 #include "elementpart.h"
+#include "measure.h"
 #include "section.h"
 #include "staff.h"
 #include "stem.h"
@@ -33,11 +34,40 @@ JustifyXFunctor::JustifyXFunctor(Doc *doc) : DocFunctor(doc)
     m_rightBarLineX = 0;
     m_systemFullWidth = 0;
     m_applySectionRestartShift = false;
+    m_currentKnots = NULL;
+    m_rightBarLineNewX = 0;
 }
 
 FunctorCode JustifyXFunctor::VisitAlignment(Alignment *alignment)
 {
     const AlignmentType alignmentType = alignment->GetType();
+    if (m_currentKnots) {
+        if (alignmentType <= ALIGNMENT_MEASURE_LEFT_BARLINE) {
+            // Nothing to do for all left scoreDef elements and the left barline
+        }
+        else if (alignmentType < ALIGNMENT_MEASURE_RIGHT_BARLINE) {
+            // Each alignment where the springs put it, a timestamp one in proportion between its neighbours
+            const int x = alignment->GetXRel();
+            const std::vector<std::pair<int, int>> &knots = *m_currentKnots;
+            int newX = knots.back().second + (x - knots.back().first);
+            for (size_t i = 1; i < knots.size(); ++i) {
+                if (x > knots.at(i).first) continue;
+                const auto &[x0, n0] = knots.at(i - 1);
+                const auto &[x1, n1] = knots.at(i);
+                newX = (x1 == x0) ? n1 : n0 + (double)(x - x0) * (n1 - n0) / (x1 - x0);
+                break;
+            }
+            alignment->SetXRel(newX);
+        }
+        else {
+            alignment->SetXRel(m_rightBarLineNewX + alignment->GetXRel() - m_rightBarLineX);
+        }
+        if (alignmentType == ALIGNMENT_MEASURE_END) {
+            m_measureXRel += alignment->GetXRel();
+        }
+        return FUNCTOR_CONTINUE;
+    }
+
     if (alignmentType <= ALIGNMENT_MEASURE_LEFT_BARLINE) {
         // Nothing to do for all left scoreDef elements and the left barline
     }
@@ -73,6 +103,10 @@ FunctorCode JustifyXFunctor::VisitMeasure(Measure *measure)
         m_measureXRel = measure->GetDrawingXRel();
     }
 
+    m_currentKnots = NULL;
+    auto knots = m_springKnots.find(measure);
+    if (knots != m_springKnots.end() && knots->second.size() >= 2) m_currentKnots = &knots->second;
+
     measure->m_measureAligner.Process(*this);
 
     return FUNCTOR_SIBLINGS;
@@ -82,6 +116,7 @@ FunctorCode JustifyXFunctor::VisitMeasureAligner(MeasureAligner *measureAligner)
 {
     m_leftBarLineX = measureAligner->GetLeftBarLineAlignment()->GetXRel();
     m_rightBarLineX = measureAligner->GetRightBarLineAlignment()->GetXRel();
+    if (m_currentKnots) m_rightBarLineNewX = m_currentKnots->back().second;
 
     return FUNCTOR_CONTINUE;
 }
@@ -131,7 +166,100 @@ FunctorCode JustifyXFunctor::VisitSystem(System *system)
         }
     }
 
+    m_springKnots.clear();
+    if (m_doc->GetOptions()->m_spacingSprings.GetValue() && m_justifiableRatio > 1.0) {
+        this->JustifySprings(system);
+    }
+
     return FUNCTOR_CONTINUE;
+}
+
+bool JustifyXFunctor::JustifySprings(System *system)
+{
+    // Like LilyPond's Simple_spacer: one force stretches every spring of the line by its strength (the space beyond
+    // a note head), and a spring held wider already (lyrics, accidentals) stays as it is until the force reaches it
+    struct Spring {
+        const Alignment *alignment;
+        int actual;
+        int space;
+        int flex;
+    };
+    std::vector<std::pair<const Measure *, std::vector<Spring>>> measures;
+    double flexSum = 0.0;
+    double growth = 0.0;
+    ListOfObjects objects = system->FindAllDescendantsByType(MEASURE, false);
+    for (Object *object : objects) {
+        const Measure *measure = vrv_cast<const Measure *>(object);
+        const Alignment *left = measure->m_measureAligner.GetLeftBarLineAlignment();
+        const Alignment *right = measure->m_measureAligner.GetRightBarLineAlignment();
+        if (!left || !right) return false;
+        std::vector<const Alignment *> alignments;
+        for (const Object *child : measure->m_measureAligner.GetChildren()) {
+            const Alignment *alignment = vrv_cast<const Alignment *>(child);
+            const AlignmentType type = alignment->GetType();
+            if (type <= ALIGNMENT_MEASURE_LEFT_BARLINE || type > ALIGNMENT_MEASURE_RIGHT_BARLINE) continue;
+            alignments.push_back(alignment);
+        }
+        std::stable_sort(alignments.begin(), alignments.end(),
+            [](const Alignment *a, const Alignment *b) { return a->GetXRel() < b->GetXRel(); });
+        std::vector<Spring> springs;
+        int previousX = left->GetXRel();
+        for (const Alignment *alignment : alignments) {
+            const int actual = alignment->GetXRel() - previousX;
+            springs.push_back({ alignment, actual, alignment->GetSpringSpace(), alignment->GetSpringFlex() });
+            flexSum += alignment->GetSpringFlex();
+            previousX = alignment->GetXRel();
+        }
+        growth += (m_justifiableRatio - 1.0) * (right->GetXRel() - left->GetXRel());
+        measures.push_back({ measure, springs });
+    }
+    if (flexSum <= 0.0 || growth <= 0.0) return false;
+
+    // The width of all springs at a force: each the wider of what it has and its ideal stretched by the force
+    const double held = m_doc->GetOptions()->m_spacingHeldStretch.GetValue();
+    auto extra = [&measures, held](double force) {
+        double sum = 0.0;
+        for (const auto &[measure, springs] : measures) {
+            for (const Spring &spring : springs) {
+                if (spring.flex <= 0) continue;
+                sum += std::max(held * force * spring.flex, spring.space + force * spring.flex - spring.actual);
+            }
+        }
+        return sum;
+    };
+    double low = 0.0;
+    double high = 1.0;
+    while (extra(high) < growth && high < 1e6) high *= 2.0;
+    for (int i = 0; i < 60; ++i) {
+        const double mid = (low + high) / 2.0;
+        if (extra(mid) < growth) {
+            low = mid;
+        }
+        else {
+            high = mid;
+        }
+    }
+    const double force = high;
+
+    for (const auto &[measure, springs] : measures) {
+        const Alignment *left = measure->m_measureAligner.GetLeftBarLineAlignment();
+        std::vector<std::pair<int, int>> knots;
+        double oldX = left->GetXRel();
+        double newX = left->GetXRel();
+        knots.push_back({ oldX, newX });
+        for (const Spring &spring : springs) {
+            oldX += spring.actual;
+            double length = spring.actual;
+            if (spring.flex > 0) {
+                length = std::max<double>(
+                    spring.actual + held * force * spring.flex, spring.space + force * spring.flex);
+            }
+            newX += length;
+            knots.push_back({ oldX, ceil(newX) });
+        }
+        m_springKnots[measure] = knots;
+    }
+    return true;
 }
 
 //----------------------------------------------------------------------------

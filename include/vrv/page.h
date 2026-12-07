@@ -100,6 +100,11 @@ public:
     void LayOutHorizontally();
 
     /**
+     * The most common shortest note of the page's measures, in whole notes, for spacingSprings
+     */
+    double CalcCommonShortest(const Doc *doc) const;
+
+    /**
      * Lay out the measures horizontally using the cached values.
      * This should be done in preparation of cast-off which is based on measure positioning.
      * The content of the measures is not laid out and keeps previously cached positioning.

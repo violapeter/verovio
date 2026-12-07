@@ -1256,6 +1256,8 @@ bool Toolkit::SetOptions(const std::string &jsonOptions)
 
     this->SetLocale();
 
+    m_doc.GetResourcesForModification().SetExactTextWidths(m_options->m_spacingSprings.GetValue());
+
     // Forcing font resource to be reset if the font is given in the options
     if (json.has<jsonxx::Array>("fontAddCustom")) {
         Resources &resources = m_doc.GetResourcesForModification();

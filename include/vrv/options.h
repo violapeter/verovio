@@ -763,6 +763,11 @@ public:
     OptionBool m_spacingDurDetection;
     OptionDbl m_spacingLinear;
     OptionDbl m_spacingNonLinear;
+    OptionBool m_spacingSprings;
+    OptionDbl m_spacingIncrement;
+    OptionDbl m_spacingShortest;
+    OptionDbl m_spacingBaseShortest;
+    OptionDbl m_spacingHeldStretch;
     OptionDbl m_spacingOssia;
     OptionInt m_spacingStaff;
     OptionInt m_spacingSystem;

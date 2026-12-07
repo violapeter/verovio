@@ -518,6 +518,8 @@ void Alignment::Reset()
     m_xRel = 0;
     m_time = Fraction(0);
     m_type = ALIGNMENT_DEFAULT;
+    m_springSpace = 0;
+    m_springFlex = 0;
 
     this->ClearGraceAligners();
 }

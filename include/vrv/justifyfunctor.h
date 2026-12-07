@@ -69,6 +69,17 @@ private:
     int m_systemFullWidth;
     // Indicates shift of next measure due to section restart
     bool m_applySectionRestartShift;
+    // With spacingSprings: for each measure of the system, its alignments' x before and after justification
+    std::map<const Measure *, std::vector<std::pair<int, int>>> m_springKnots;
+    // The knots of the measure being justified, or NULL to justify it proportionally
+    const std::vector<std::pair<int, int>> *m_currentKnots;
+    // The justified x of the current measure's right barline
+    int m_rightBarLineNewX;
+
+    /**
+     * Lays the system's springs out on the width it is justified to; false if it cannot (nothing stretches)
+     */
+    bool JustifySprings(System *system);
 };
 
 //----------------------------------------------------------------------------

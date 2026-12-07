@@ -1522,6 +1522,34 @@ Options::Options()
     m_spacingNonLinear.Init(0.6, 0.0, 1.0);
     this->Register(&m_spacingNonLinear, "spacingNonLinear", &m_generalLayout);
 
+    m_spacingSprings.SetInfo("Spacing springs",
+        "Space notes as springs, in the manner of LilyPond: the space grows by spacingIncrement for each doubling "
+        "of the duration from the piece's most common shortest note, justification stretches the part of each space "
+        "beyond a note head, and what the lyrics need is a minimum only");
+    m_spacingSprings.Init(false);
+    this->Register(&m_spacingSprings, "spacingSprings", &m_generalLayout);
+
+    m_spacingIncrement.SetInfo(
+        "Spacing increment", "With spacingSprings: the space added for each doubling of the duration, in staff spaces");
+    m_spacingIncrement.Init(1.2, 0.2, 4.0);
+    this->Register(&m_spacingIncrement, "spacingIncrement", &m_generalLayout);
+
+    m_spacingShortest.SetInfo("Spacing shortest",
+        "With spacingSprings: the space of the most common shortest note, in multiples of spacingIncrement");
+    m_spacingShortest.Init(2.0, 1.0, 6.0);
+    this->Register(&m_spacingShortest, "spacingShortest", &m_generalLayout);
+
+    m_spacingBaseShortest.SetInfo("Spacing base shortest",
+        "With spacingSprings: the longest duration taken as the shortest note, in whole notes (LilyPond: 3/16)");
+    m_spacingBaseShortest.Init(0.1875, 0.01, 1.0);
+    this->Register(&m_spacingBaseShortest, "spacingBaseShortest", &m_generalLayout);
+
+    m_spacingHeldStretch.SetInfo("Spacing held stretch",
+        "With spacingSprings: how much a space held wider than its note asks (by lyrics, accidentals) still stretches "
+        "in justification, from 0 (LilyPond: not until the others reach it) to 1 (as much as any other)");
+    m_spacingHeldStretch.Init(0.0, 0.0, 1.0);
+    this->Register(&m_spacingHeldStretch, "spacingHeldStretch", &m_generalLayout);
+
     m_spacingOssia.SetInfo("Spacing ossia", "Specify the factor of an ossia spacing in relation to staff spacing");
     m_spacingOssia.Init(0.35, 0.1, 1.0);
     this->Register(&m_spacingOssia, "spacingOssia", &m_generalLayout);

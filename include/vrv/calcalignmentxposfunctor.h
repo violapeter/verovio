@@ -44,6 +44,11 @@ public:
     ///@}
 
     /*
+     * The most common shortest note of the piece, in whole notes (spacingSprings)
+     */
+    void SetCommonShortest(double shortest) { m_commonShortest = shortest; }
+
+    /*
      * Functor interface
      */
     ///@{
@@ -66,6 +71,8 @@ private:
     int m_previousXRel;
     // Duration of the longest note
     data_DURATION m_longestActualDur;
+    // The most common shortest note, in whole notes (spacingSprings)
+    double m_commonShortest;
     // The estimated justification ratio of the system
     double m_estimatedJustificationRatio;
     // The last alignment that was not timestamp-only

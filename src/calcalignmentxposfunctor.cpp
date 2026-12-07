@@ -25,6 +25,7 @@ CalcAlignmentXPosFunctor::CalcAlignmentXPosFunctor(Doc *doc) : DocFunctor(doc)
     m_previousTime = 0;
     m_previousXRel = 0;
     m_longestActualDur = DURATION_NONE;
+    m_commonShortest = 0.25;
     m_estimatedJustificationRatio = 1.0;
     m_lastNonTimestamp = NULL;
     m_measureAligner = NULL;
@@ -42,24 +43,49 @@ FunctorCode CalcAlignmentXPosFunctor::VisitAlignment(Alignment *alignment)
         intervalTime = 0;
     }
 
-    // Do not move aligners that are only time-stamps at this stage but add it to the pending list
-    if (alignment->HasTimestampOnly()) {
+    // Do not move aligners that are only time-stamps at this stage but add it to the pending list. With springs,
+    // as in LilyPond, a chord name (or anything else) on its own beat is a moment of the music and gets its space.
+    const bool springs = m_doc->GetOptions()->m_spacingSprings.GetValue();
+    if (alignment->HasTimestampOnly() && !springs) {
         m_timestamps.push_back(alignment);
         return FUNCTOR_CONTINUE;
     }
 
+    int springSpace = 0;
+    int springFlex = 0;
     if (intervalTime > 0) {
-        intervalXRel = Alignment::HorizontalSpaceForDuration(intervalTime, m_longestActualDur,
-            m_doc->GetOptions()->m_spacingLinear.GetValue(), m_doc->GetOptions()->m_spacingNonLinear.GetValue());
+        if (springs) {
+            // LilyPond (Spacing_options::get_duration_space): k increments for the most common shortest note, one
+            // more for each doubling; shorter notes than that get a linear share. What stretches is the space
+            // beyond one increment (the note head), as Note_spacing::get_spacing gives the spring's strength.
+            const double increment
+                = m_doc->GetOptions()->m_spacingIncrement.GetValue() * m_doc->GetDrawingDoubleUnit(100);
+            const double k = m_doc->GetOptions()->m_spacingShortest.GetValue();
+            const double ratio = intervalTime.ToDouble() / m_commonShortest;
+            const double space = (ratio < 1.0) ? ((k - 1.0) + ratio) * increment : (k + log2(ratio)) * increment;
+            springSpace = space;
+            springFlex = std::max(0.1 * increment, space - increment);
+        }
+        else {
+            intervalXRel = Alignment::HorizontalSpaceForDuration(intervalTime, m_longestActualDur,
+                m_doc->GetOptions()->m_spacingLinear.GetValue(), m_doc->GetOptions()->m_spacingNonLinear.GetValue());
+        }
         // LogDebug("CalcAlignmentXPos: intervalTime=%.2f intervalXRel=%d", intervalTime, intervalXRel);
     }
+    alignment->SetSpring(springSpace, springFlex);
 
     const MapOfIntGraceAligners &graceAligners = alignment->GetGraceAligners();
     for (const auto &[key, value] : graceAligners) {
         value->SetGraceAlignmentXPos(m_doc);
     }
 
-    alignment->SetXRel(m_previousXRel + intervalXRel * DEFINITION_FACTOR * m_estimatedJustificationRatio);
+    // With springs, nothing is stretched ahead of justification: what the lyrics need is laid on the natural spacing
+    if (springs) {
+        alignment->SetXRel(m_previousXRel + springSpace);
+    }
+    else {
+        alignment->SetXRel(m_previousXRel + intervalXRel * DEFINITION_FACTOR * m_estimatedJustificationRatio);
+    }
     m_previousTime = alignment->GetTime();
     m_previousXRel = alignment->GetXRel();
 
