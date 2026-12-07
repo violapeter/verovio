@@ -626,19 +626,18 @@ export interface VerovioOptions {
     barLineWidth?: number;
 
     /**
+     * Slope a beam as LilyPond does: the slope of its notes (least squares), damped to 0.6 tanh(slope), less for melodies that turn towards the beam, and horizontal for concave ones
+     *
+     * default: false
+     */
+    beamDamping?: boolean;
+
+    /**
      * For notes in beams, stems will stop at first outermost sub-beam without crossing it
      *
      * default: false
      */
     beamFrenchStyle?: boolean;
-
-    /**
-     * Slope a beam as LilyPond does: the slope of its notes (least squares), damped to 0.6 tanh(slope), less for
-     * melodies that turn towards the beam, and horizontal for concave ones
-     *
-     * default: false
-     */
-    beamDamping?: boolean;
 
     /**
      * (int) The maximum beam slope
@@ -783,19 +782,18 @@ export interface VerovioOptions {
     fontLoadAll?: boolean;
 
     /**
+     * The text font: the name of its widths in data/text (name.xml, name-bold.xml, name-italic.xml, name-bold-italic.xml), written as the font-family and, with fontTextLiberation, embedded from data/name.css
+     *
+     * default: ""
+     */
+    fontText?: string;
+
+    /**
      * Use the Liberation text font
      *
      * default: false
      */
     fontTextLiberation?: boolean;
-
-    /**
-     * The text font: the name of its widths in data/text (name.xml, name-bold.xml, name-italic.xml,
-     * name-bold-italic.xml), written as the font-family and, with fontTextLiberation, embedded from data/name.css
-     *
-     * default: ""
-     */
-    fontText?: string;
 
     /**
      * (double) The grace size ratio numerator
@@ -1335,6 +1333,17 @@ export interface VerovioOptions {
      * min: 0
      */
     spacingStaff?: number;
+
+    /**
+     * (double) With spacingSprings: how much of a note's space does not stretch in justification, in spacing increments (LilyPond: 1, the note head); less spreads the stretch more evenly between short and long notes
+     *
+     * default: 1
+     *
+     * max: 2
+     *
+     * min: 0
+     */
+    spacingStretchFixed?: number;
 
     /**
      * (int) The system minimal spacing in MEI units
