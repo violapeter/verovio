@@ -1145,17 +1145,25 @@ std::pair<int, bool> LayerElement::CalcElementHorizontalOverlap(const Doc *doc,
                 else if ((currentNote->GetDrawingDur() == DURATION_1) && (previousDuration == DURATION_1)) {
                     horizontalMargin = 0;
                 }
+                // A small (grace or cue) note tucks against a full-size one only when both heads look alike: both
+                // filled or the same value, with the same dots. A filled small head on a hollow one (a cue quarter on
+                // a half) would hide it, so such heads are set side by side like any other unison of two values.
+                const bool currentFilled = (currentNote->GetDrawingDur() > DURATION_2);
+                const bool previousFilled = (previousDuration > DURATION_2);
+                const bool headsAlike = ((currentNote->GetDrawingDur() == previousDuration)
+                                            || (currentFilled && previousFilled))
+                    && (currentNote->GetDots() == previousNote->GetDots());
                 if (!isPreviousChord || isEdgeElement || isChordElement) {
                     if ((currentNote->GetDrawingDur() == DURATION_2) && (previousDuration == DURATION_2)) {
                         isInUnison = true;
                     }
-                    else if ((!currentNote->IsGraceNote() && !currentNote->GetDrawingCueSize())
+                    else if (headsAlike && (!currentNote->IsGraceNote() && !currentNote->GetDrawingCueSize())
                         && (previousNote->IsGraceNote() || previousNote->GetDrawingCueSize())
                         && (STEMDIRECTION_down == stemDir)) {
                         shift -= 0.8 * horizontalMargin;
                         continue;
                     }
-                    else if ((currentNote->IsGraceNote() || currentNote->GetDrawingCueSize())
+                    else if (headsAlike && (currentNote->IsGraceNote() || currentNote->GetDrawingCueSize())
                         && (!previousNote->IsGraceNote() && !previousNote->GetDrawingCueSize())
                         && (STEMDIRECTION_up == stemDir)) {
                         currentNote->SetDrawingXRel(currentNote->GetDrawingXRel() + 0.8 * horizontalMargin);
